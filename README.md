@@ -62,9 +62,27 @@ The applied systems use copies of ecoinvent 3.12 cut-off processes (RER and RoW)
 - metal working machine (8 variants) and metal working averages
 - deep drawing (single stroke, automode), where SiToLub adds the lubricant
 
-All global parameters and formulas are listed in [`docs/openlca-formulas.md`](docs/openlca-formulas.md). Parameter names use underscores, because openLCA reads `-` as minus.
+All global parameters and formulas are listed in [`docs/openlca-formulas.md`](docs/openlca-formulas.md), without ecoinvent numbers. Parameter names use underscores, because openLCA reads `-` as minus.
 
-**The JSON-LD package is not in this repository.** It contains ecoinvent data, which the ecoinvent licence does not allow to be redistributed. Keep it locally or share it only with ecoinvent licence holders; `.gitignore` blocks `openlca/*.zip`. To refresh the formula list from your local copy:
+### No ecoinvent data in this repository
+
+ecoinvent data are licensed and may not be redistributed. This repository therefore contains no ecoinvent amounts:
+
+- **JSON-LD package:** not included. Keep it locally or share it only with ecoinvent licence holders. `.gitignore` blocks `openlca/*.zip`.
+- **Formula list:** shows the original exchange amount as `amt` and other database constants as `ei_const`. It leaves out the default values of the global parameters.
+- **Tools:** in the applied systems (car, machining, deep drawing), the ecoinvent benchmark fields start empty. Type in the values from your own ecoinvent copy, or click **Load ecoinvent values** and choose a local `ecoinvent_values.json`. The file is read in the browser only. It is never uploaded, and `.gitignore` blocks it.
+- **Excel:** in the MWF example, the ecoinvent inputs (rows 16–18) are empty and have to be filled in.
+
+`ecoinvent_values.json` holds these keys (numbers from your licensed database):
+
+```
+source, car_mass_medium, car_mass_large, diesel_medium, diesel_large,
+maint_oil, maint_mass, lifetime, prod_oil,
+mwf_oil, mwf_el, mwf_mo, chips, chips_mix {"Aluminium": [[flow, share], ...], "Average metal": [...]},
+draw_single_el, draw_single_mo, draw_auto_el, draw_auto_mo
+```
+
+To refresh the formula list from your local JSON-LD:
 
 ```
 python scripts/list_formulas.py path/to/SiToLub_parametrised_processes.zip > docs/openlca-formulas.md

@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SiToLub FU Questionnaire</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SiToLub FU Questionnaire</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.eibtn{font:inherit;font-size:.8rem;cursor:pointer;padding:3px 9px;margin-top:4px;border:1px solid currentColor;border-radius:99px;background:transparent;color:inherit}.eimiss{display:block}.eiok{opacity:.8}
+</style></head><body>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
@@ -143,23 +144,37 @@ function fmt(x){if(!isFinite(x))return"–";if(x===0)return"0";const a=Math.abs(
 const ELEC=["GLO","RER (Europe)","DE","Green (renewable)"], FUEL=["Diesel","Gasoline","HVO / biodiesel","e-fuel"];
 const MAT=["Steel, low-alloyed","Stainless steel","Cast iron","Aluminium","Copper","Brass","Hard metal (tools)"];
 /* ---------- ecoinvent system models (same as the explorer) ---------- */
-const CAR={medium:{mass:1600,diesel:0.060648},large:{mass:2000,diesel:0.076248}};
-const MWMAT={"Steel":[["steel, low-alloyed, hot rolled",1]],"Chromium steel":[["steel, chromium steel 18/8, hot rolled",1]],
- "Aluminium":[["aluminium, wrought alloy",0.15436/0.227],["aluminium, cast alloy",0.07264/0.227]],"Copper":[["copper, cathode",1]],
- "Average metal":[["steel, low-alloyed, hot rolled",0.187/0.227],["steel, chromium steel 18/8, hot rolled",0.00447/0.227],["aluminium, cast alloy",0.0023776/0.227],["aluminium, wrought alloy",0.0050524/0.227],["copper, cathode",0.0278/0.227]]};
-const DRAW={"single stroke":{el:0.0333,mo:12837},"automode":{el:0.000492,mo:833333}};
-const mixTxt=m=>MWMAT[m].map(([n,f])=>`${n} ${fmt(f*100)} %`).join(", ");
+/* ecoinvent values are licensed and not published with this page. The benchmark fields stay empty
+   until a local ecoinvent_values.json from a licensed copy is loaded (it is read in the browser only). */
+let EI=null;
+const EI_KEYS=["car_mass_medium","car_mass_large","diesel_medium","diesel_large","maint_oil","maint_mass","lifetime","prod_oil","mwf_oil","mwf_el","mwf_mo","chips","draw_single_el","draw_single_mo","draw_auto_el","draw_auto_mo"];
+const ei=()=>EI||Object.fromEntries(EI_KEYS.map(k=>[k,NaN]));
+let CAR,MWMAT,DRAW;
+function eiApply(){const e=ei(),m=(EI&&EI.chips_mix)||{};
+  CAR={medium:{mass:e.car_mass_medium,diesel:e.diesel_medium},large:{mass:e.car_mass_large,diesel:e.diesel_large}};
+  MWMAT={"Steel":[["steel, low-alloyed, hot rolled",1]],"Chromium steel":[["steel, chromium steel 18/8, hot rolled",1]],
+   "Aluminium":m["Aluminium"]||[["aluminium, wrought alloy",NaN],["aluminium, cast alloy",NaN]],"Copper":[["copper, cathode",1]],
+   "Average metal":m["Average metal"]||[["steel, low-alloyed, hot rolled",NaN],["steel, chromium steel 18/8, hot rolled",NaN],["aluminium, cast alloy",NaN],["aluminium, wrought alloy",NaN],["copper, cathode",NaN]]};
+  DRAW={"single stroke":{el:e.draw_single_el,mo:e.draw_single_mo},"automode":{el:e.draw_auto_el,mo:e.draw_auto_mo}};}
+eiApply();
+const eiFile=document.createElement("input");eiFile.type="file";eiFile.accept=".json,application/json";eiFile.hidden=true;document.body.appendChild(eiFile);
+document.addEventListener("click",ev=>{if(ev.target.closest("[data-ei]"))eiFile.click();});
+eiFile.onchange=()=>{const f=eiFile.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t),miss=EI_KEYS.filter(k=>typeof j[k]!=="number");
+  if(miss.length)throw new Error("missing "+miss.join(", "));EI=j;eiApply();eiRefresh();}).catch(e=>alert("Could not read ecoinvent values: "+e.message)).finally(()=>{eiFile.value="";});};
+function eiBar(x,S){return EI?`${esc(x.info(S))} <span class="eiok">ecoinvent values loaded${EI.source?" ("+esc(EI.source)+")":""}.</span>`
+  :`<span class="eimiss">ecoinvent values are not published here (licence). Enter the benchmarks from your own ecoinvent copy, or load a local <code>ecoinvent_values.json</code>.</span> <button type="button" class="eibtn" data-ei>Load ecoinvent values</button>`;}
+const mixTxt=m=>MWMAT[m].map(([n,f])=>isFinite(f)?`${n} ${fmt(f*100)} %`:n).join(", ");
 const SYS=[
  {id:"car",name:"Passenger car, diesel, EURO 3",basis:"1 km · ecoinvent transport, passenger car",
   fu:"Transport over 1 km in a diesel passenger car, EURO 3 (ecoinvent: transport, passenger, car, diesel, medium or large size, EURO 3; RER and RoW identical)",
-  lubes:[["Lubricating oil in maintenance, passenger car","Engine Oils","32.4 kg per maintenance item = per 1,240 kg car over 150,000 km"],["Lubricating oil in engine and glider production","Engine Oils (first fill) and manufacturing oils","≈ 9.3 g per kg car"],["Waste mineral oil in maintenance","Engine Oils","same mass as the oil input"]],
+  lubes:[["Lubricating oil in maintenance, passenger car","Engine Oils","ecoinvent amount per maintenance item, scaled by car mass and vehicle lifetime"],["Lubricating oil in engine and glider production","Engine Oils (first fill) and manufacturing oils","ecoinvent amount per kg car"],["Waste mineral oil in maintenance","Engine Oils","same mass as the oil input"]],
   sel:[["size","Car size (sets car mass and ecoinvent diesel)",["medium","large"]]],
-  defaults:sel=>({oil_fill:[+(32.4*CAR[sel.size].mass/(1240*150000)*15000).toPrecision(3),+(32.4*CAR[sel.size].mass/(1240*150000)*15000).toPrecision(3)],lube_production:[9.29,9.29],drain_interval:[18000,15000],diesel_consumption:[+(CAR[sel.size].diesel*0.98).toPrecision(5),CAR[sel.size].diesel],lifetime_km:[150000]}),
-  p:[["oil_fill","kg","engine oil per oil change; benchmark = ecoinvent value implied at 15,000 km (32.4 kg per 1,240 kg car over 150,000 km) · openLCA: oil_fill / oil_fill_benchmark"],
+  defaults:sel=>({oil_fill:[+(ei().maint_oil*CAR[sel.size].mass/(ei().maint_mass*ei().lifetime)*15000).toPrecision(3),+(ei().maint_oil*CAR[sel.size].mass/(ei().maint_mass*ei().lifetime)*15000).toPrecision(3)],lube_production:[ei().prod_oil,ei().prod_oil],drain_interval:[18000,15000],diesel_consumption:[+(CAR[sel.size].diesel*0.98).toPrecision(5),CAR[sel.size].diesel],lifetime_km:[ei().lifetime]}),
+  p:[["oil_fill","kg","engine oil per oil change; benchmark = ecoinvent value implied at a 15,000 km drain interval · openLCA: oil_fill / oil_fill_benchmark"],
      ["lube_production","g/kg car","lubricating oil in engine and glider production per kg car · openLCA: lube_production / lube_production_benchmark"],
      ["drain_interval","km","engine oil drain interval · openLCA: drain_interval / drain_interval_benchmark"],
      ["diesel_consumption","kg/km","ecoinvent default in the benchmark column · openLCA: diesel_consumption / diesel_consumption_benchmark"],
-     ["lifetime_km","km","vehicle lifetime, ecoinvent 150,000 km; same for both"]],
+     ["lifetime_km","km","vehicle lifetime, ecoinvent value; same for both"]],
   flows:[["Lubricating oil (maintenance)","g/km","oil_fill / drain_interval",(p,b,S)=>p.oil_fill/p.drain_interval*1000],
          ["Waste mineral oil (maintenance)","g/km","same formula as the oil input",(p,b,S)=>p.oil_fill/p.drain_interval*1000],
          ["Diesel","kg/km","diesel_consumption",p=>p.diesel_consumption],
@@ -169,30 +184,30 @@ const SYS=[
          ["Lubricating oil, total","g/km","maintenance + production",(p,b,S)=>(p.oil_fill/p.drain_interval+p.lube_production/1000*CAR[S.sel.size].mass/p.lifetime_km)*1000],
          ["Oil changes over vehicle life","changes","lifetime_km / drain_interval",p=>p.lifetime_km/p.drain_interval],
          ["Lubricating oil over vehicle life","kg","oil_fill · lifetime_km / drain_interval + lube_production · car_mass",(p,b,S)=>p.oil_fill*p.lifetime_km/p.drain_interval+p.lube_production/1000*CAR[S.sel.size].mass]],
-  info:S=>`Car mass ${fmt(CAR[S.sel.size].mass)} kg and ecoinvent diesel ${fmt(CAR[S.sel.size].diesel)} kg/km for the ${S.sel.size} car. ecoinvent maintenance oil: ${fmt(32.4*CAR[S.sel.size].mass/(1240*150000)*1000)} g/km.`,
+  info:S=>`Car mass ${fmt(CAR[S.sel.size].mass)} kg and ecoinvent diesel ${fmt(CAR[S.sel.size].diesel)} kg/km for the ${S.sel.size} car. ecoinvent maintenance oil: ${fmt(ei().maint_oil*CAR[S.sel.size].mass/(ei().maint_mass*ei().lifetime)*1000)} g/km.`,
   desc:"The lubricant enters through the maintenance dataset (oil changes) and through fuel consumption. NOx, CO, PM, NMVOC and tyre, brake and road wear stay per km. Vehicle lifetime is kept equal for both lubricants.",
   note:"Direct emissions from combustion of the engine oil are omitted. The maintenance oil is not split between engine and gear oil in ecoinvent; it is treated as engine oil.",
   olca:"Duplicated: maintenance, passenger car (RER, RoW), passenger car production, glider production, internal combustion engine production, and transport, passenger car, diesel, medium + large, EURO 3 (RER, RoW). Global parameters oil_fill, oil_fill_benchmark, lube_production, lube_production_benchmark, drain_interval, drain_interval_benchmark, diesel_consumption, diesel_consumption_benchmark, fuel_factor (dependent), lifetime_km, lifetime_ref."},
  {id:"mach",name:"Machining (metal working, average)",basis:"n parts × part mass · ecoinvent metal working",
   fu:"Machining of a batch of metal parts (number of parts × part mass) (ecoinvent: metal working, average for … product manufacturing; RER and RoW)",
-  lubes:[["Lubricating oil in energy and auxilliary inputs, metal working machine","Machining Oils","0.867 g per kg product, all 8 heat-source variants"],["Waste mineral oil","Machining Oils","same mass, two disposal routes"]],
+  lubes:[["Lubricating oil in energy and auxilliary inputs, metal working machine","Machining Oils","ecoinvent amount per kg product, all 8 heat-source variants"],["Waste mineral oil","Machining Oils","same mass, two disposal routes"]],
   sel:[["material","Material machined",Object.keys(MWMAT)],["energy_source","Electricity",ELEC]],
-  defaults:()=>({n_parts:[10000],part_mass:[0.5],lube_mwf:[0.867,0.867],sump_life:[2400,2000],electricity_mwf:[1.138,1.15],machine_output_mwf:[27848,25316]}),
+  defaults:()=>({n_parts:[10000],part_mass:[0.5],lube_mwf:[ei().mwf_oil,ei().mwf_oil],sump_life:[2400,2000],electricity_mwf:[+(ei().mwf_el*0.99).toPrecision(4),ei().mwf_el],machine_output_mwf:[Math.round(ei().mwf_mo*1.1),ei().mwf_mo]}),
   p:[["n_parts","pcs","number of parts to produce; same for both"],["part_mass","kg/pc","mass of one finished part; same for both"],
      ["lube_mwf","g/kg","lubricating oil per kg product · openLCA: lube_mwf / lube_mwf_benchmark"],
      ["sump_life","h","metalworking fluid sump life · openLCA: sump_life / sump_life_benchmark"],
-     ["electricity_mwf","kWh/kg","machine electricity per kg product; ecoinvent 1.15 in the benchmark column"],
-     ["machine_output_mwf","kg/kg","machine lifetime output, kg product per kg machine; ecoinvent 25,316 in the benchmark column"]],
+     ["electricity_mwf","kWh/kg","machine electricity per kg product; ecoinvent value in the benchmark column"],
+     ["machine_output_mwf","kg/kg","machine lifetime output, kg product per kg machine; ecoinvent value in the benchmark column"]],
   flows:[["Finished parts","kg","n_parts · part_mass",p=>p.n_parts*p.part_mass],
          ["Workpiece metal (part)","kg","n_parts · part_mass, of the selected material",p=>p.n_parts*p.part_mass,"material"],
-         ["Metal removed as chips (to recycling)","kg","0.227 · n_parts · part_mass",p=>0.227*p.n_parts*p.part_mass,"material"],
+         ["Metal removed as chips (to recycling)","kg","chip_share · n_parts · part_mass",p=>ei().chips*p.n_parts*p.part_mass,"material"],
          ["Lubricating oil","kg","lube_mwf / 1000 · sump_life_benchmark / sump_life · n_parts · part_mass",(p,b)=>p.lube_mwf/1000*b.sump_life/p.sump_life*p.n_parts*p.part_mass],
          ["Lubricating oil per part","g/pc","lube_mwf · sump_life_benchmark / sump_life · part_mass",(p,b)=>p.lube_mwf*b.sump_life/p.sump_life*p.part_mass],
          ["Waste mineral oil","kg","same as lubricating oil",(p,b)=>p.lube_mwf/1000*b.sump_life/p.sump_life*p.n_parts*p.part_mass],
          ["Electricity","kWh","electricity_mwf · n_parts · part_mass",p=>p.electricity_mwf*p.n_parts*p.part_mass,"energy_source"],
          ["Metal working machine","kg","n_parts · part_mass / machine_output_mwf",p=>p.n_parts*p.part_mass/p.machine_output_mwf]],
   info:S=>`Chips composition (ecoinvent): ${mixTxt(S.sel.material)}.`,
-  desc:"ecoinvent models the metalworking fluid as consumption per kg product (0.867 g/kg, average of 8 companies) without a sump or drain interval, so the sump life ratio scales it. 0.227 kg of metal per kg product is removed as chips and credited as scrap. Solvent (1.4 g/kg) and tetrachloroethylene for degreasing stay fixed.",
+  desc:"ecoinvent models the metalworking fluid as consumption per kg product (average of 8 companies) without a sump or drain interval, so the sump life ratio scales it. Part of the metal (chip_share, kg per kg product) is removed as chips and credited as scrap. Solvent and tetrachloroethylene for degreasing stay fixed.",
   note:"The workpiece metal itself is not part of the ecoinvent metal working dataset; add it as a separate input in the product system. ecoinvent has no separate tool flow.",
   olca:"Duplicated: all 8 energy and auxilliary inputs, metal working machine variants, both markets, and the 5 metal working, average processes (RER, RoW). Choose the process for the selected material. Global parameters lube_mwf, lube_mwf_benchmark, sump_life, sump_life_benchmark, electricity_mwf, electricity_mwf_benchmark, machine_output_mwf, machine_output_mwf_benchmark. Set the product system amount to n_parts · part_mass."},
  {id:"draw",name:"Deep drawing, steel, 650 kN press",basis:"n parts × part mass · ecoinvent deep drawing",
@@ -226,9 +241,9 @@ const Q=[
    ["ext","Full Life Cycle (incl. drain intervals, energy consumption, material substitution)","lubricant plus selected effects","fun"],["sys","Applied Systems (car, metal working)","duplicated ecoinvent processes","fun"]]},
  {k:"system",t:"Which ecoinvent system?",h:"Each one is available as a parametrised JSON-LD duplicate for openLCA.",o:[
    ["car","Passenger car, diesel, EURO 3","FU: 1 km"],["mach","Machining","FU: n parts × part mass"],["draw","Deep drawing, steel","FU: n parts × part mass"]]},
- {k:"size",t:"Which car size?",h:"Sets the car mass and the ecoinvent diesel consumption.",o:[["medium","Medium","1,600 kg, 0.0606 kg diesel/km"],["large","Large","2,000 kg, 0.0762 kg diesel/km"]]},
+ {k:"size",t:"Which car size?",h:"Sets the car mass and the ecoinvent diesel consumption.",o:[["medium","Medium","ecoinvent car mass and diesel"],["large","Large","ecoinvent car mass and diesel"]]},
  {k:"material",t:"Which material is machined?",h:"Sets the ecoinvent process and the composition of the chips.",o:Object.keys(MWMAT).map(m=>[m,m,""])},
- {k:"mode",t:"Which press mode?",h:"ecoinvent single stroke and automode differ by a factor of about 70 in electricity and machine use.",o:[["single stroke","Single stroke","0.0333 kWh/kg"],["automode","Automode","0.000492 kWh/kg"]]},
+ {k:"mode",t:"Which press mode?",h:"ecoinvent single stroke and automode differ strongly in electricity and machine use.",o:[["single stroke","Single stroke",""],["automode","Automode",""]]},
  {k:"use",t:"How is the lubricant used?",h:"Decides how consumption builds up over time.",o:[
    ["changed","Filled and changed","e.g. engine, hydraulic, compressor"],["ffl","Filled for life","never changed, lasts as long as the component"],
    ["relub","Initial fill plus relubrication","e.g. greased bearings"],["piece","Applied per piece","e.g. release agents"],["protect","Applied as protection, re-applied","e.g. rust preventives, pipe dope"]]},
@@ -311,6 +326,7 @@ const V={a:{},b:{}}, SEL={energy_source:"GLO",material_wear:MAT[0],material_prot
 
 /* ---------- model assembly ---------- */
 const SV={};
+function eiRefresh(){Object.keys(SV).forEach(k=>delete SV[k]);render();}
 const SLCC={car:[["price_lubricant","€/kg","lubricant price · LCC only",5],["price_diesel","€/kg","diesel price · LCC only",1.6],["price_vehicle","€/kg","vehicle price per kg car · LCC only",15]],
   mach:[["price_lubricant","€/kg","metalworking fluid price · LCC only",5],["price_electricity","€/kWh","electricity price · LCC only",0.2],["price_metal","€/kg","price of the workpiece metal · LCC only",2],["price_machine","€/kg","machine tool price per kg machine · LCC only",30]],
   draw:[["price_lubricant","€/kg","drawing lubricant price · LCC only",4],["price_electricity","€/kWh","electricity price · LCC only",0.2],["price_sheet","€/kg","steel sheet price · LCC only",1],["price_machine","€/kg","press and die price per kg machine · LCC only",20]]};
@@ -458,7 +474,7 @@ function drawSysResult(r){
     <dt>Flows</dt><dd>${x.flows.map(f=>`<div class="formula">${esc(f[0])}: ${esc(f[2])}</div>`).join("")}</dd>
     ${x.sel.some(q=>q[0]==="energy_source")?`<dt>Inputs</dt><dd class="sels"><label class="sel"><span>Electricity <code>energy_source</code></span><select id="sel-energy_source" data-k="energy_source">${ELEC.map(o=>`<option${o===S.sel.energy_source?" selected":""}>${esc(o)}</option>`).join("")}</select></label></dd>`:""}
     <dt>Notes</dt><dd><div class="note-em">${esc(x.note)}</div></dd></dl>
-    <p class="lbl">Parameters · ecoinvent defaults and example values</p><p class="foot" style="margin:0 0 8px">${esc(x.info(S))}</p>
+    <p class="lbl">Parameters · ecoinvent defaults and example values</p><div class="foot eibar" style="margin:0 0 8px">${eiBar(x,S)}</div>
     <div class="params"><div class="prm head"><span></span><span>Assessed</span><span>ecoinvent benchmark</span><span>Change</span><span></span></div>
     ${plist.map(([k,u,h])=>`<div class="prm"><code>${esc(k)}</code>
       <input type="number" step="any" id="sa-${k}" data-k="${k}" data-s="a" value="${S.a[k]}" aria-label="${esc(k)} assessed">
@@ -558,10 +574,11 @@ const OL={car:[["oil_fill",1],["lube_production",0.001,"kg per kg car"],["drain_
 function olcaRows(){
   if(M.sys){const {x,S}=M,r=[];
     OL[x.id].forEach(([k,f,unit,single,noBench])=>{const a=+(S.a[k]*f).toPrecision(6),b=+(S.b[k]*f).toPrecision(6);
-      r.push([k,"input"+(unit?" ["+unit+"]":""),String(a),String(single?a:b)]); if(!single&&!noBench) r.push([k+"_benchmark","input",String(b),String(b)]);});
+      const sv=v=>isFinite(v)?String(v):"ecoinvent value";
+      r.push([k,"input"+(unit?" ["+unit+"]":""),sv(a),sv(single?a:b)]); if(!single&&!noBench) r.push([k+"_benchmark","input",sv(b),sv(b)]);});
     if(M.ploss){r.push(["P_loss","input [kW]",String(S.a.P_loss),String(S.b.P_loss)]);r.push(["P_loss_benchmark","input [kW]",String(S.b.P_loss),String(S.b.P_loss)]);
       PL[x.id].p.slice(1).forEach(([k])=>r.push([k,"input",String(S.a[k]),String(S.a[k])]));}
-    if(x.id==="car"){r.push(["fuel_factor","dependent","diesel_consumption / diesel_consumption_benchmark","same formula"]);r.push(["lifetime_ref","input","150000","150000"]);}
+    if(x.id==="car"){r.push(["fuel_factor","dependent","diesel_consumption / diesel_consumption_benchmark","same formula"]);r.push(["lifetime_ref","input",EI?String(EI.lifetime):"ecoinvent value",EI?String(EI.lifetime):"ecoinvent value"]);}
     if(S.a.n_parts!==undefined) r.push(["product system amount","reference",String(S.a.n_parts*S.a.part_mass)+" kg",String(S.a.n_parts*S.a.part_mass)+" kg"]);
     if(x.id==="mach") r.push(["process","choose",`metal working, average for ${S.sel.material==="Average metal"?"metal":S.sel.material.toLowerCase()} product manufacturing`,"same"]);
     if(x.id==="draw") r.push(["process","choose",`deep drawing, steel, 650 kN press, ${S.sel.mode}`,"same"]);

@@ -4,3 +4,4 @@ openlca/**/*.json
 *.zolca
 .DS_Store
 ~$*
+ecoinvent_values.json

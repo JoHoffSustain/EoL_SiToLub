@@ -2,36 +2,38 @@
 
 Generated from `openlca/SiToLub_parametrised_processes.zip` by `scripts/list_formulas.py`.
 
-`amt` stands for the original ecoinvent 3.12 cut-off amount of the exchange.
+`amt` stands for the original ecoinvent 3.12 cut-off amount of the exchange and `ei_const` for another constant taken from ecoinvent. Neither is published here (ecoinvent licence); both are in the openLCA processes on your own licensed copy.
 
 ## Global parameters
 
-| Parameter | Default | Formula |
+Default values are not listed: the benchmark defaults are ecoinvent values.
+
+| Parameter | Type | Formula |
 |---|---|---|
-| `lifetime_ref` | 150000 |  |
-| `sump_life` | 2000 |  |
-| `electricity_mwf_benchmark` | 1.15 |  |
-| `diesel_consumption` | 0.060648 |  |
-| `lube_production` | 0.00929 |  |
-| `electricity_forming` | 0.0333 |  |
-| `machine_output_forming` | 12837 |  |
-| `lube_mwf_benchmark` | 0.000867 |  |
-| `machine_output_mwf_benchmark` | 25316.46 |  |
-| `oil_fill_benchmark` | 4.18 |  |
-| `lube_mwf` | 0.000867 |  |
-| `fuel_factor` | 1 | `diesel_consumption / diesel_consumption_benchmark` |
-| `machine_output_forming_benchmark` | 12837 |  |
-| `lube_production_benchmark` | 0.00929 |  |
-| `electricity_mwf` | 1.15 |  |
-| `drain_interval` | 15000 |  |
-| `lifetime_km` | 150000 |  |
-| `lube_forming` | 0 |  |
-| `diesel_consumption_benchmark` | 0.060648 |  |
-| `oil_fill` | 4.18 |  |
-| `drain_interval_benchmark` | 15000 |  |
-| `electricity_forming_benchmark` | 0.0333 |  |
-| `sump_life_benchmark` | 2000 |  |
-| `machine_output_mwf` | 25316.46 |  |
+| `lifetime_ref` | input |  |
+| `sump_life` | input |  |
+| `electricity_mwf_benchmark` | input |  |
+| `diesel_consumption` | input |  |
+| `lube_production` | input |  |
+| `electricity_forming` | input |  |
+| `machine_output_forming` | input |  |
+| `lube_mwf_benchmark` | input |  |
+| `machine_output_mwf_benchmark` | input |  |
+| `oil_fill_benchmark` | input |  |
+| `lube_mwf` | input |  |
+| `fuel_factor` | dependent | `diesel_consumption / diesel_consumption_benchmark` |
+| `machine_output_forming_benchmark` | input |  |
+| `lube_production_benchmark` | input |  |
+| `electricity_mwf` | input |  |
+| `drain_interval` | input |  |
+| `lifetime_km` | input |  |
+| `lube_forming` | input |  |
+| `diesel_consumption_benchmark` | input |  |
+| `oil_fill` | input |  |
+| `drain_interval_benchmark` | input |  |
+| `electricity_forming_benchmark` | input |  |
+| `sump_life_benchmark` | input |  |
+| `machine_output_mwf` | input |  |
 
 ## Parametrised processes (30)
 
@@ -226,7 +228,7 @@ Generated from `openlca/SiToLub_parametrised_processes.zip` by `scripts/list_for
 | Direction | Flow | Formula |
 |---|---|---|
 | input | diesel, low-sulfur | `amt * fuel_factor` |
-| input | passenger car maintenance | `car_mass / (1240 * lifetime_ref)` |
+| input | passenger car maintenance | `car_mass / (ei_const * lifetime_ref)` |
 | input | passenger car, diesel | `car_mass / lifetime_km` |
 | output | Ammonia | `amt * fuel_factor` |
 | output | Cadmium II | `amt * fuel_factor` |
@@ -248,7 +250,7 @@ Generated from `openlca/SiToLub_parametrised_processes.zip` by `scripts/list_for
 | Direction | Flow | Formula |
 |---|---|---|
 | input | diesel, low-sulfur | `amt * fuel_factor` |
-| input | passenger car maintenance | `car_mass / (1240 * lifetime_ref)` |
+| input | passenger car maintenance | `car_mass / (ei_const * lifetime_ref)` |
 | input | passenger car, diesel | `car_mass / lifetime_km` |
 | output | Ammonia | `amt * fuel_factor` |
 | output | Cadmium II | `amt * fuel_factor` |
@@ -270,7 +272,7 @@ Generated from `openlca/SiToLub_parametrised_processes.zip` by `scripts/list_for
 | Direction | Flow | Formula |
 |---|---|---|
 | input | diesel, low-sulfur | `amt * fuel_factor` |
-| input | passenger car maintenance | `car_mass / (1240 * lifetime_ref)` |
+| input | passenger car maintenance | `car_mass / (ei_const * lifetime_ref)` |
 | input | passenger car, diesel | `car_mass / lifetime_km` |
 | output | Ammonia | `amt * fuel_factor` |
 | output | Cadmium II | `amt * fuel_factor` |
@@ -292,7 +294,7 @@ Generated from `openlca/SiToLub_parametrised_processes.zip` by `scripts/list_for
 | Direction | Flow | Formula |
 |---|---|---|
 | input | diesel, low-sulfur | `amt * fuel_factor` |
-| input | passenger car maintenance | `car_mass / (1240 * lifetime_ref)` |
+| input | passenger car maintenance | `car_mass / (ei_const * lifetime_ref)` |
 | input | passenger car, diesel | `car_mass / lifetime_km` |
 | output | Ammonia | `amt * fuel_factor` |
 | output | Cadmium II | `amt * fuel_factor` |
